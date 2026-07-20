@@ -1,0 +1,74 @@
+global_defs {
+  router_id ecs-node-2
+  enable_script_security
+  script_user root
+}
+
+vrrp_script chk_mysql { script "/opt/scripts/keepalived/check_mysql.sh" interval 2 timeout 6 fall 2 rise 2 }
+vrrp_script chk_redis { script "/opt/scripts/keepalived/check_redis.sh" interval 2 timeout 6 fall 2 rise 2 }
+vrrp_script chk_tomcat { script "/opt/scripts/keepalived/check_tomcat.sh" interval 3 timeout 6 fall 2 rise 2 }
+vrrp_script chk_nginx { script "/opt/scripts/keepalived/check_nginx.sh" interval 2 timeout 5 fall 2 rise 2 }
+
+vrrp_instance VI_MYSQL {
+  state BACKUP
+  interface eth0
+  virtual_router_id 51
+  priority 110
+  advert_int 1
+  nopreempt
+  unicast_src_ip 10.0.0.2
+  unicast_peer { 10.0.0.1 }
+  authentication { auth_type PASS auth_pass mysql51 }
+  track_script { chk_mysql }
+  notify_master "/opt/scripts/keepalived/aliyun_havip.sh master mysql havip-mysql-replace-me && /opt/scripts/keepalived/notify_mysql_role.sh master"
+  notify_backup "/opt/scripts/keepalived/notify_mysql_role.sh backup; /opt/scripts/keepalived/aliyun_havip.sh backup mysql havip-mysql-replace-me"
+  notify_fault "/opt/scripts/keepalived/notify_mysql_role.sh fault; /opt/scripts/keepalived/aliyun_havip.sh fault mysql havip-mysql-replace-me"
+}
+
+vrrp_instance VI_REDIS {
+  state BACKUP
+  interface eth0
+  virtual_router_id 52
+  priority 110
+  advert_int 1
+  nopreempt
+  unicast_src_ip 10.0.0.2
+  unicast_peer { 10.0.0.1 }
+  authentication { auth_type PASS auth_pass redis52 }
+  track_script { chk_redis }
+  notify_master "/opt/scripts/keepalived/aliyun_havip.sh master redis havip-redis-replace-me && /opt/scripts/keepalived/notify_redis_role.sh master"
+  notify_backup "/opt/scripts/keepalived/notify_redis_role.sh backup; /opt/scripts/keepalived/aliyun_havip.sh backup redis havip-redis-replace-me"
+  notify_fault "/opt/scripts/keepalived/notify_redis_role.sh fault; /opt/scripts/keepalived/aliyun_havip.sh fault redis havip-redis-replace-me"
+}
+
+vrrp_instance VI_TOMCAT {
+  state BACKUP
+  interface eth0
+  virtual_router_id 53
+  priority 110
+  advert_int 1
+  nopreempt
+  unicast_src_ip 10.0.0.2
+  unicast_peer { 10.0.0.1 }
+  authentication { auth_type PASS auth_pass tomcat53 }
+  track_script { chk_tomcat }
+  notify_master "/opt/scripts/keepalived/aliyun_havip.sh master tomcat havip-tomcat-replace-me && /opt/scripts/keepalived/notify_tomcat_role.sh master"
+  notify_backup "/opt/scripts/keepalived/aliyun_havip.sh backup tomcat havip-tomcat-replace-me"
+  notify_fault "/opt/scripts/keepalived/aliyun_havip.sh fault tomcat havip-tomcat-replace-me"
+}
+
+vrrp_instance VI_NGINX {
+  state BACKUP
+  interface eth0
+  virtual_router_id 54
+  priority 110
+  advert_int 1
+  nopreempt
+  unicast_src_ip 10.0.0.2
+  unicast_peer { 10.0.0.1 }
+  authentication { auth_type PASS auth_pass nginx54 }
+  track_script { chk_nginx }
+  notify_master "/opt/scripts/keepalived/aliyun_havip.sh master nginx havip-nginx-replace-me"
+  notify_backup "/opt/scripts/keepalived/aliyun_havip.sh backup nginx havip-nginx-replace-me"
+  notify_fault "/opt/scripts/keepalived/aliyun_havip.sh fault nginx havip-nginx-replace-me"
+}
